@@ -2,12 +2,12 @@ import { useState } from "react";
 import "./App.css";
 import { MOVIES } from "./constants/movies";
 import { validateForm } from "./utils/validation";
-import SurveyForm from "./components/SurveyForm";
-import SummaryPage from "./components/SummaryPage";
+import MovieSurveyForm from "./components/MovieSurveyForm";
+import SurveyResultSummary from "./components/SurveyResultSummary";
 
-function App() {
+function MovieSurveyApp() {
   // Form data state (related data grouped together)
-  const [formData, setFormData] = useState({
+  const [surveyFormData, setSurveyFormData] = useState({
     name: "",
     email: "",
     selectedMovie: "",
@@ -15,105 +15,94 @@ function App() {
   });
 
   // UI state (separated from data state)
-  const [errors, setErrors] = useState({});
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [validationErrors, setValidationErrors] = useState({});
+  const [isSurveySubmitted, setIsSurveySubmitted] = useState(false);
 
-  const handleInputChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const handleFormFieldChange = (fieldName, fieldValue) => {
+    setSurveyFormData(prevData => ({ ...prevData, [fieldName]: fieldValue }));
     // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: "" }));
+    if (validationErrors[fieldName]) {
+      setValidationErrors(prevErrors => ({ ...prevErrors, [fieldName]: "" }));
     }
   };
 
-  const handleMovieSelect = (movieTitle) => {
-    setFormData(prev => ({ ...prev, selectedMovie: movieTitle }));
-    if (errors.movie) {
-      setErrors(prev => ({ ...prev, movie: "" }));
+  const handleMovieSelection = (selectedMovieTitle) => {
+    setSurveyFormData(prevData => ({ ...prevData, selectedMovie: selectedMovieTitle }));
+    if (validationErrors.movie) {
+      setValidationErrors(prevErrors => ({ ...prevErrors, movie: "" }));
     }
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSurveySubmission = (event) => {
+    event.preventDefault();
     
-    const validationErrors = validateForm(formData);
+    const formValidationErrors = validateForm(surveyFormData);
     
-    if (Object.keys(validationErrors).length === 0) {
-      setIsSubmitted(true);
+    if (Object.keys(formValidationErrors).length === 0) {
+      setIsSurveySubmitted(true);
     } else {
-      setErrors(validationErrors);
+      setValidationErrors(formValidationErrors);
     }
   };
 
-  const handleReset = () => {
-    setFormData({
+  const handleFormReset = () => {
+    setSurveyFormData({
       name: "",
       email: "",
       selectedMovie: "",
       comment: ""
     });
-    setErrors({});
+    setValidationErrors({});
   };
 
-  const handleStartNew = () => {
-    setIsSubmitted(false);
-    handleReset();
+  const handleStartNewSurvey = () => {
+    setIsSurveySubmitted(false);
+    handleFormReset();
   };
 
   // Survey data for summary page
-  const surveyData = {
-    ...formData,
+  const surveyResultData = {
+    ...surveyFormData,
     movies: MOVIES
   };
 
   return (
-    <div className="min-h-screen gradient-bg-dark flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500/20 rounded-full blur-3xl animate-pulse-slow"></div>
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500/20 rounded-full blur-3xl animate-pulse-slow" style={{animationDelay: '1s'}}></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl animate-pulse-slow" style={{animationDelay: '2s'}}></div>
+    <div className="w-full max-w-2xl relative">
+      {/* Decorative elements */}
+      <div className="absolute -top-8 -left-8 w-16 h-16 bg-white/10 rounded-full animate-float"></div>
+      <div className="absolute -bottom-8 -right-8 w-12 h-12 bg-white/10 rounded-full animate-float" style={{animationDelay: '1s'}}></div>
+      
+      <div className="text-center mb-8 animate-fade-in">
+        <h1 className="survey-title mb-4">
+          🎬 แบบสำรวจความชอบหนัง
+        </h1>
+        <p className="survey-subtitle">
+          แบ่งปันความคิดเห็นของคุณเกี่ยวกับภาพยนตร์ที่คุณชื่นชอบ
+        </p>
       </div>
-
-      {/* Main content */}
-      <div className="relative z-10 w-full max-w-2xl">
-        <div className="text-center mb-8 animate-fade-in-up">
-          <h1 className="text-5xl font-bold text-white mb-4 drop-shadow-lg">
-            🎬 แบบสำรวจความชอบหนัง
-          </h1>
-          <p className="text-xl text-white/80 font-light">
-            แบ่งปันความคิดเห็นของคุณเกี่ยวกับภาพยนตร์ที่คุณชื่นชอบ
-          </p>
+      
+      {!isSurveySubmitted ? (
+        <div className="animate-fade-in">
+          <MovieSurveyForm
+            formData={surveyFormData}
+            errors={validationErrors}
+            movies={MOVIES}
+            onInputChange={handleFormFieldChange}
+            onMovieSelect={handleMovieSelection}
+            onSubmit={handleSurveySubmission}
+            onReset={handleFormReset}
+          />
         </div>
-        
-        {!isSubmitted ? (
-          <div className="animate-slide-in-left">
-            <SurveyForm
-              formData={formData}
-              errors={errors}
-              movies={MOVIES}
-              onInputChange={handleInputChange}
-              onMovieSelect={handleMovieSelect}
-              onSubmit={handleSubmit}
-              onReset={handleReset}
-            />
-          </div>
-        ) : (
-          <div className="animate-fade-in-up">
-            <SummaryPage
-              surveyData={surveyData}
-              onStartNew={handleStartNew}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white/60 text-sm">
-        Made with ❤️ for movie lovers
-      </div>
+      ) : (
+        <div className="animate-fade-in">
+          <SurveyResultSummary
+            surveyData={surveyResultData}
+            onStartNew={handleStartNewSurvey}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-export default App;
+export default MovieSurveyApp;
